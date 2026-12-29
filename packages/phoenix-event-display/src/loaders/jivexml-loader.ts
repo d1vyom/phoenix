@@ -300,14 +300,21 @@ export class JiveXMLLoader extends PhoenixLoader {
 
         track.pT = Math.abs(pT[i]) * 1000; // JiveXML uses GeV
         const momentum = track.pT / Math.sin(theta);
+        const fullTurn = 2 * Math.PI;
+        track.phi = phi0[i] % fullTurn;
+        if (track.phi > Math.PI) {
+          track.phi -= fullTurn;
+        } else if (track.phi < -Math.PI) {
+          track.phi += fullTurn;
+        }
+
         track.dparams = [
           d0[i] * 10.0, // JiveXML uses cm, like the polylines
           z0[i] * 10.0,
-          phi0[i],
+          track.phi,
           theta,
           Math.sign(pT[i]) / momentum,
         ];
-        track.phi = phi0[i];
 
         // if (track.phi == 1.37786) {
         // if (i === 0) {
@@ -315,13 +322,6 @@ export class JiveXMLLoader extends PhoenixLoader {
         //   debugTrack = true;
         //   storeTrack = true;
         // }
-
-        // FIXME - should probably handle this better ... what if phi = 4PI for example?
-        if (track.phi > Math.PI) {
-          track.phi -= 2.0 * Math.PI;
-        } else if (track.phi < -Math.PI) {
-          track.phi += 2.0 * Math.PI;
-        }
 
         if (!CoordinateHelper.anglesAreSane(theta, track.phi)) {
           badTracks['Improper angles'] =

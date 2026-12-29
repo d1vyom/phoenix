@@ -10,6 +10,27 @@ import { type SceneManager } from '../../managers/three-manager/scene-manager';
 
 describe('JiveXMLLoader', () => {
   describe('getTracks', () => {
+    it('should wrap multi-turn track azimuths in both stored angle fields', () => {
+      const loader = new JiveXMLLoader();
+      loader.process(`<Event>
+        <Track count="5" storeGateKey="SomeTracks">
+          <pt>10 10 10 10 10</pt>
+          <d0>0 0 0 0 0</d0>
+          <z0>0 0 0 0 0</z0>
+          <phi0>0.5 ${0.5 + 4 * Math.PI} ${0.5 - 4 * Math.PI} ${4 * Math.PI} NaN</phi0>
+          <cotTheta>1 1 1 1 1</cotTheta>
+        </Track>
+      </Event>`);
+
+      const tracks = loader.getEventData().Tracks.SomeTracks;
+
+      expect(tracks).toHaveLength(4);
+      [0.5, 0.5, 0.5, 0].forEach((phi, index) => {
+        expect(tracks[index].phi).toBeCloseTo(phi);
+        expect(tracks[index].dparams[2]).toBeCloseTo(phi);
+      });
+    });
+
     const getTracks = () => {
       const xml = `<Event eventNumber="1" runNumber="1" lumiBlock="1" dateTime="2026-01-01">
         <Track count="2" storeGateKey="SomeTracks">
@@ -149,7 +170,7 @@ describe('JiveXMLLoader', () => {
           <pt>10.0</pt>
           <d0>0.1</d0>
           <z0>1.0</z0>
-          <phi0>10.0</phi0>
+          <phi0>Infinity</phi0>
           <cotTheta>1.0</cotTheta>
           <numPolyline>2</numPolyline>
           <polylineX>5.0 1.0</polylineX>
